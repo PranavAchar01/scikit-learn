@@ -661,3 +661,25 @@ def test_invalid_quantile_method_with_sample_weight():
             X,
             sample_weight=[1, 1, 2, 2],
         )
+
+
+def test_uniform_strategy_bin_edges_no_floating_point_error():
+    """Non-regression test for the uniform strategy bin edges.
+
+    Computing the edges with `np.linspace` introduces floating point rounding
+    errors (e.g. ``0.2 * 3`` becomes ``0.6000000000000001``), which used to push
+    a sample lying exactly on a bin edge into the neighboring bin.
+    Non-regression test for
+    https://github.com/scikit-learn/scikit-learn/issues/30924
+    """
+    X = np.array([[0.0], [0.2], [0.4], [0.6], [0.8], [1.0]])
+    est = KBinsDiscretizer(
+        n_bins=5, strategy="uniform", encode="ordinal", subsample=None
+    ).fit(X)
+
+    # The edges are exactly the expected round decimal values.
+    assert_allclose(est.bin_edges_[0], [0.0, 0.2, 0.4, 0.6, 0.8, 1.0], rtol=0, atol=0)
+
+    # A sample sitting exactly on an edge is assigned to the upper bin.
+    assert est.transform([[0.6]])[0, 0] == 3
+    assert_array_almost_equal(est.transform(X).ravel(), [0, 1, 2, 3, 4, 4])

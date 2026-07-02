@@ -3,6 +3,7 @@
 
 
 import warnings
+from decimal import Decimal
 from numbers import Integral
 
 import numpy as np
@@ -336,7 +337,17 @@ class KBinsDiscretizer(TransformerMixin, BaseEstimator):
                 continue
 
             if self.strategy == "uniform":
-                bin_edges[jj] = np.linspace(col_min, col_max, n_bins[jj] + 1)
+                # Compute the equally spaced bin edges with decimal arithmetic
+                # to avoid floating point rounding errors. With `np.linspace`,
+                # an interior edge such as `0.2 * 3` evaluates to
+                # `0.6000000000000001`, which pushes a sample sitting exactly on
+                # the edge (`0.6`) into the wrong bin. See #30924.
+                start = Decimal(str(col_min))
+                width = (Decimal(str(col_max)) - start) / Decimal(int(n_bins[jj]))
+                bin_edges[jj] = np.array(
+                    [float(start + i * width) for i in range(n_bins[jj] + 1)],
+                    dtype=np.float64,
+                )
 
             elif self.strategy == "quantile":
                 percentile_levels = np.linspace(0, 100, n_bins[jj] + 1)
