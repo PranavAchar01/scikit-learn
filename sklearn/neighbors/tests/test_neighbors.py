@@ -1320,6 +1320,26 @@ def test_radius_neighbors_regressor(
         assert np.all(np.isnan(pred))
 
 
+@pytest.mark.parametrize("weights", ["uniform", "distance", _weight_func])
+def test_radius_neighbors_regressor_integer_target_no_neighbors(weights):
+    # non-regression test for issue #12960: with integer targets, empty
+    # neighborhoods must still predict NaN (and warn) instead of silently
+    # casting NaN to a bogus integer value.
+    X = np.array([[1.0], [2.0], [3.0], [4.0]])
+    y = np.array([1, 2, 3, 4])
+    X_test = np.array([[-100.0]])
+
+    neigh = neighbors.RadiusNeighborsRegressor(radius=1.0, weights=weights)
+    neigh.fit(X, y)
+
+    empty_warning_msg = (
+        "One or more samples have no neighbors within specified radius; predicting NaN."
+    )
+    with pytest.warns(UserWarning, match=re.escape(empty_warning_msg)):
+        pred = neigh.predict(X_test)
+    assert np.all(np.isnan(pred))
+
+
 def test_RadiusNeighborsRegressor_multioutput_with_uniform_weight():
     # Test radius neighbors in multi-output regression (uniform weight)
 

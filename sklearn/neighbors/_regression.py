@@ -485,6 +485,8 @@ class RadiusNeighborsRegressor(RadiusNeighborsMixin, RegressorMixin, NeighborsBa
         _y = self._y
         if _y.ndim == 1:
             _y = _y.reshape((-1, 1))
+        if np.issubdtype(_y.dtype, np.integer):
+            _y = _y.astype(np.float64)
 
         empty_obs = np.full_like(_y[0], np.nan)
 
